@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuse | Multi-Cloud Governance Control Plane</title>
+    <meta name="description" content="Fuse — real-time multi-cloud identity brokering, token usage visibility and compliance governance across AWS, Azure and GCP.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ─────────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:          #0b0f1a;
+            --surface:     #111827;
+            --surface2:    #1a2235;
+            --surface3:    #1f2d44;
+            --border:      #1e2d45;
+            --border2:     #2d3f5c;
+            --text:        #e2e8f0;
+            --text-muted:  #64748b;
+            --text-dim:    #94a3b8;
+            --blue:        #3b82f6;
+            --blue-bright: #60a5fa;
+            --green:       #22c55e;
+            --amber:       #f59e0b;
+            --red:         #ef4444;
+            --red-bright:  #f87171;
+            --purple:      #a855f7;
+            --aws:         #FF9900;
+            --azure:       #0089D6;
+            --gcp:         #EA4335;
+            --sidebar-w:   260px;
+        }
+
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* ── Scrollbar ────────────────────────────────────────────────── */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+        /* ── Sidebar ──────────────────────────────────────────────────── */
+        #sidebar {
+            width: var(--sidebar-w);
+            min-width: var(--sidebar-w);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .sidebar-logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo-mark {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 13px; color: white;
+        }
+        .logo-text { font-weight: 800; font-size: 18px; letter-spacing: 3px; color: #60a5fa; }
+        .logo-ver  { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+        nav { flex: 1; padding: 16px 12px; }
+        .nav-section-label {
+            font-size: 10px; font-weight: 700;
+            color: var(--text-muted); letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 8px 12px 4px;
+        }
+        .nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 12px; border-radius: 8px;
+            font-size: 13px; font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer; text-decoration: none;
+            transition: all 0.15s;
+            margin-bottom: 2px;
+        }
+        .nav-link:hover { background: var(--surface2); color: var(--text); }
+        .nav-link.active {
+            background: linear-gradient(90deg, rgba(59,130,246,0.18), rgba(59,130,246,0.05));
+            color: var(--blue-bright);
+            border-left: 2px solid var(--blue);
+            padding-left: 10px;
+        }
+        .nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .nav-badge {
+            margin-left: auto; font-size: 10px; font-weight: 700;
+            padding: 1px 6px; border-radius: 999px;
+            background: rgba(239,68,68,0.2); color: var(--red-bright);
+        }
+
+        /* ── API Status ───────────────────────────────────────────────── */
+        .api-status-bar {
+            margin: 0 12px 8px;
+            padding: 10px 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 11px;
+        }
+        .api-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+        .api-dot.online  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+        .api-dot.offline { background: var(--red); animation: pulse-dot 1.5s infinite; }
+        .api-dot.pending { background: var(--amber); }
+        @keyframes pulse-dot { 0%,100%{opacity:1}50%{opacity:.3} }
+
+        /* ── User card ────────────────────────────────────────────────── */
+        .user-card {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .user-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 800; color: white; flex-shrink: 0;
+        }
+        .user-name  { font-size: 12px; font-weight: 600; color: var(--text); }
+        .user-role  { font-size: 11px; color: var(--text-muted); }
+
+        /* ── Main layout ──────────────────────────────────────────────── */
+        #main { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+
+        /* ── Topbar ───────────────────────────────────────────────────── */
+        #topbar {
+            height: 64px; flex-shrink: 0;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+        .topbar-title { font-size: 16px; font-weight: 700; color: var(--text); }
+        .topbar-sub   { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+        .topbar-actions { display: flex; align-items: center; gap: 10px; }
+        .icon-btn {
+            width: 36px; height: 36px; border-radius: 8px;
+            background: var(--surface2); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-muted); position: relative;
+            transition: all 0.15s;
+        }
+        .icon-btn:hover { background: var(--surface3); color: var(--text); }
+        .icon-btn svg { width: 16px; height: 16px; }
+        .alert-pip {
+            position: absolute; top: 6px; right: 6px;
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--red); border: 1.5px solid var(--surface);
+            animation: pulse-dot 1.5s infinite;
+        }
+        .topbar-user {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 14px; border-radius: 8px;
+            background: var(--surface2); border: 1px solid var(--border);
+            font-size: 12px; color: var(--text-dim);
+        }
+        .online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+        /* ── Scrollable content area ──────────────────────────────────── */
+        #content { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+        /* ── Section title ────────────────────────────────────────────── */
+        .section-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .section-title { font-size: 13px; font-weight: 700; color: var(--text-dim); letter-spacing: .5px; text-transform: uppercase; }
+        .section-action {
+            font-size: 11px; color: var(--blue); cursor: pointer; font-weight: 600;
+        }
+        .section-action:hover { color: var(--blue-bright); }
+
+        /* ── Grid helpers ─────────────────────────────────────────────── */
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+        /* ── Cards ────────────────────────────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card-sm { padding: 16px; }
+
+        /* ── KPI Card ─────────────────────────────────────────────────── */
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative; overflow: hidden;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .kpi-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+        .kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; }
+        .kpi-value { font-size: 36px; font-weight: 900; color: var(--text); margin: 8px 0 4px; line-height: 1; }
+        .kpi-sub   { font-size: 11px; color: var(--text-muted); }
+        .kpi-trend { position: absolute; top: 16px; right: 16px; }
+        .kpi-glow {
+            position: absolute; bottom: -20px; right: -20px;
+            width: 80px; height: 80px; border-radius: 50%; opacity: 0.06;
+            filter: blur(20px);
+        }
+        .kpi-border-azure { border-left: 3px solid var(--azure); }
+        .kpi-border-aws   { border-left: 3px solid var(--aws); }
+        .kpi-border-gcp   { border-left: 3px solid var(--gcp); }
+        .kpi-border-purple{ border-left: 3px solid var(--purple); }
+        .kpi-border-green { border-left: 3px solid var(--green); }
+
+        /* ── Donut chart ──────────────────────────────────────────────── */
+        .donut-ring { transform: rotate(-90deg); }
+        .donut-track { fill: none; stroke: var(--border2); stroke-width: 8; }
+        .donut-seg   { fill: none; stroke-width: 8; stroke-linecap: round;
+                       transition: stroke-dasharray 1s ease; }
+        .donut-label-val  { font-size: 18px; font-weight: 800; fill: var(--text); text-anchor: middle; }
+        .donut-label-sub  { font-size: 9px;  font-weight: 500; fill: var(--text-muted); text-anchor: middle; }
+
+        /* ── Provider badge ───────────────────────────────────────────── */
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 10px; border-radius: 999px;
+            font-size: 10px; font-weight: 700; letter-spacing: .6px;
+        }
+        .badge-aws   { background: rgba(255,153,0,.15); color: var(--aws); border: 1px solid rgba(255,153,0,.25); }
+        .badge-azure { background: rgba(0,137,214,.15); color: #38bdf8; border: 1px solid rgba(0,137,214,.25); }
+        .badge-gcp   { background: rgba(234,67,53,.15);  color: var(--red-bright); border: 1px solid rgba(234,67,53,.25); }
+
+        /* ── Risk chip ────────────────────────────────────────────────── */
+        .risk-low    { background: rgba(34,197,94,.12);  color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+        .risk-medium { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.2); }
+        .risk-high   { background: rgba(239,68,68,.12);  color: var(--red-bright); border: 1px solid rgba(239,68,68,.2); }
+        .risk-critical { background: rgba(239,68,68,.2); color: var(--red-bright); border: 1px solid var(--red); font-weight: 800; }
+
+        /* ── Usage bar ────────────────────────────────────────────────── */
+        .usage-track { height: 5px; border-radius: 999px; background: var(--surface3); overflow: hidden; }
+        .usage-fill  { height: 100%; border-radius: 999px; transition: width .8s ease; }
+        .usage-low   { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .usage-med   { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .usage-high  { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        /* ── Compliance meter ─────────────────────────────────────────── */
+        .meter-bar { height: 8px; border-radius: 999px; background: var(--surface3); overflow: hidden; margin: 6px 0; }
+        .meter-fill { height: 100%; border-radius: 999px; transition: width 1s ease; }
+
+        /* ── Table ────────────────────────────────────────────────────── */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th {
+            font-size: 10px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: .8px;
+            padding: 10px 16px; text-align: left;
+            border-bottom: 1px solid var(--border); white-space: nowrap;
+        }
+        .data-table td {
+            padding: 13px 16px; vertical-align: middle;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px; color: var(--text);
+        }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover td { background: rgba(30,45,68,.5); }
+        .data-table .row-revoked td { opacity: .35; text-decoration: line-through; pointer-events: none; }
+        .data-table tr.crit-row td { background: rgba(239,68,68,.04); }
+
+        /* ── Scope pill ───────────────────────────────────────────────── */
+        .scope-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; font-weight: 600;
+            background: var(--surface3);
+            color: var(--text-dim);
+            padding: 3px 8px; border-radius: 5px;
+            display: inline-block; max-width: 200px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .scope-pill.danger { background: rgba(239,68,68,.12); color: var(--red-bright); }
+
+        /* ── Expire text ──────────────────────────────────────────────── */
+        .exp-ok     { color: var(--green); font-weight: 600; }
+        .exp-soon   { color: var(--amber); font-weight: 600; }
+        .exp-static { color: var(--red-bright); font-weight: 700; animation: pulse-dot 2s infinite; }
+
+        /* ── Action btn ───────────────────────────────────────────────── */
+        .act-btn {
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            padding: 4px 0; border: none; background: none; transition: .15s;
+        }
+        .act-manage     { color: var(--blue); }
+        .act-manage:hover { color: var(--blue-bright); }
+        .act-investigate { color: var(--red-bright); }
+        .act-investigate:hover { color: white; }
+
+        /* ── Critical pulse dot ───────────────────────────────────────── */
+        @keyframes pulse-glow {
+            0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}
+            50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}
+        }
+        .crit-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 6px; animation: pulse-glow 2s infinite; flex-shrink: 0; }
+
+        /* ── Filter buttons ───────────────────────────────────────────── */
+        .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .filter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-right: 4px; }
+        .flt-btn {
+            font-size: 11px; font-weight: 700; padding: 5px 14px; border-radius: 999px; cursor: pointer;
+            border: 1px solid var(--border2); background: var(--surface2);
+            color: var(--text-muted); transition: all .15s;
+        }
+        .flt-btn:hover { color: var(--text); border-color: var(--blue); }
+        .flt-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+        .flt-btn.active-aws  { background: rgba(255,153,0,.2); border-color: var(--aws); color: var(--aws); }
+        .flt-btn.active-azure{ background: rgba(0,137,214,.2); border-color: var(--azure); color: #38bdf8; }
+        .flt-btn.active-gcp  { background: rgba(234,67,53,.2); border-color: var(--gcp); color: var(--red-bright); }
+        .flt-btn.active-crit { background: rgba(239,68,68,.2); border-color: var(--red); color: var(--red-bright); }
+
+        /* ── Side panel ───────────────────────────────────────────────── */
+        #side-panel, #compliance-side-panel {
+            position: fixed; top: 0; right: 0; height: 100%;
+            width: 400px;
+            background: var(--surface);
+            border-left: 1px solid var(--border2);
+            display: flex; flex-direction: column;
+            transform: translateX(100%);
+            transition: transform .3s cubic-bezier(.4,0,.2,1);
+            z-index: 200;
+        }
+        #side-panel.open, #compliance-side-panel.open { transform: translateX(0); }
+        #panel-backdrop {
+            position: fixed; inset: 0; background: rgba(0,0,0,.5);
+            backdrop-filter: blur(2px); z-index: 199;
+            opacity: 0; pointer-events: none; transition: opacity .3s;
+        }
+        #panel-backdrop.show { opacity: 1; pointer-events: all; }
+
+        .panel-header {
+            padding: 20px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+        .panel-body { flex: 1; overflow-y: auto; padding: 24px; }
+        .panel-footer { padding: 20px 24px; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+        .field-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+        .field-value { font-size: 14px; color: var(--text); font-weight: 600; }
+
+        .panel-divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+        .crit-banner {
+            background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+            border-radius: 10px; padding: 14px 16px;
+            display: flex; gap: 12px; align-items: flex-start;
+        }
+        .crit-banner svg { color: var(--red-bright); flex-shrink: 0; margin-top: 1px; width: 18px; height: 18px; }
+
+        .revoke-btn {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white; font-size: 13px; font-weight: 800;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            border: none; border-radius: 10px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 20px rgba(220,38,38,.4);
+            transition: all .2s;
+        }
+        .revoke-btn:hover { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 28px rgba(220,38,38,.6); transform: translateY(-1px); }
+        .revoke-btn:active { transform: scale(.98); }
+        .revoke-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+        /* ── Toast ────────────────────────────────────────────────────── */
+        #toast-host {
+            position: fixed; bottom: 28px; left: 50%;
+            transform: translateX(-50%); z-index: 999;
+            display: flex; flex-direction: column; gap: 8px; align-items: center;
+            pointer-events: none;
+        }
+        .toast {
+            padding: 10px 20px; border-radius: 10px;
+            font-size: 13px; font-weight: 600;
+            box-shadow: 0 8px 32px rgba(0,0,0,.4);
+            opacity: 0; transform: translateY(12px);
+            transition: all .3s; pointer-events: auto; white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .t-success { background: #166534; color: #4ade80; border: 1px solid #15803d; }
+        .t-danger  { background: #7f1d1d; color: var(--red-bright); border: 1px solid #991b1b; }
+        .t-info    { background: #1e3a5f; color: #60a5fa; border: 1px solid #1d4ed8; }
+        .t-warn    { background: #78350f; color: #fbbf24; border: 1px solid #92400e; }
+
+        /* ── Skeleton ─────────────────────────────────────────────────── */
+        @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+        .skel {
+            background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%);
+            background-size: 400px 100%; animation: shimmer 1.4s infinite; border-radius: 6px;
+        }
+
+        /* ── Audit log ────────────────────────────────────────────────── */
+        .audit-entry {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; color: var(--text-muted);
+            padding: 8px 12px; border-radius: 6px;
+            background: var(--surface2); margin-bottom: 6px;
+            border-left: 2px solid var(--red);
+        }
+
+        /* ── Compliance legend ────────────────────────────────────────── */
+        .comp-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .comp-row:hover {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateX(4px);
+        }
+        .comp-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .comp-name { font-size: 12px; font-weight: 700; color: var(--text); }
+        .comp-sub  { font-size: 10px; color: var(--text-muted); }
+
+        /* ── Trend chip ───────────────────────────────────────────────── */
+        .trend-up   { font-size: 10px; font-weight: 700; color: var(--green); }
+        .trend-down { font-size: 10px; font-weight: 700; color: var(--red-bright); }
+        .trend-flat { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+
+        /* ── Empty state ──────────────────────────────────────────────── */
+        .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 13px; }
+
+        /* ── Settings styles ──────────────────────────────────────────── */
+        .settings-container { max-width: 800px; margin: 0 auto; }
+        .settings-input, .settings-select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            margin-top: 6px;
+            box-sizing: border-box;
+        }
+        .settings-input:focus, .settings-select:focus {
+            border-color: var(--blue);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .settings-label {
+            font-size: 11px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: .8px;
+            display: block; margin-top: 14px;
+        }
+        .settings-checkbox-container {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 8px;
+            background: var(--surface2); border: 1px solid var(--border);
+            cursor: pointer; transition: all 0.15s;
+        }
+        .settings-checkbox-container:hover {
+            border-color: var(--border2);
+            background: var(--surface3);
+        }
+        .settings-checkbox-container input {
+            width: 16px; height: 16px; accent-color: var(--blue);
+            cursor: pointer;
+        }
+        .settings-checkbox-container span {
+            font-size: 13px; color: var(--text); font-weight: 500;
+        }
+        .settings-section-title {
+            font-size: 14px; font-weight: 700; color: var(--blue-bright);
+            margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+        }
+        .settings-section {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 24px; margin-bottom: 24px;
+        }
+        .settings-footer {
+            display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 40px;
+        }
+        .settings-save-btn {
+            background: linear-gradient(135deg, var(--blue), #4f46e5);
+            color: white; font-size: 13px; font-weight: 700;
+            padding: 12px 28px; border: none; border-radius: 8px;
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+        }
+        .settings-save-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+            filter: brightness(1.1);
+        }
+        .settings-save-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ── Submenu styles ───────────────────────────────────────────── */
+        .settings-submenu {
+            display: none;
+            padding-left: 28px;
+            margin-bottom: 8px;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .settings-submenu.open {
+            display: flex;
+        }
+        .settings-sub-link {
+            font-size: 12px !important;
+            padding: 7px 12px !important;
+            color: var(--text-muted) !important;
+            font-weight: 500;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            border-radius: 6px;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .settings-sub-link.active-sub {
+            color: var(--blue-bright) !important;
+            background: rgba(59, 130, 246, 0.08) !important;
+        }
+        .settings-sub-link:hover {
+            color: var(--text) !important;
+            background: var(--surface2) !important;
+        }
+        .settings-arrow {
+            margin-left: auto;
+            width: 10px; height: 10px;
+            transition: transform 0.2s ease;
+            color: var(--text-muted);
+        }
+        .settings-arrow.rotated {
+            transform: rotate(90deg);
+        }
+    </style>
+    <style>
+        /* ── Merge additions: real-domain provider badges + detail panel ──── */
+        .badge-github    { background: rgba(201,209,222,.14); color: #d7dde6; }
+        .badge-salesforce{ background: rgba(0,161,224,.16);  color: #58c4f5; }
+        .badge-saas      { background: rgba(168,85,247,.16);  color: #c084fc; }
+        .prov-dot.azure      { background: var(--azure); }
+        .prov-dot.github     { background: #c9d1d9; }
+        .prov-dot.salesforce { background: #00A1E0; }
+        .prov-dot.saas       { background: var(--purple); }
+
+        .risk-card { background: rgba(239,68,68,.06); border:1px solid rgba(239,68,68,.25);
+                     border-radius:10px; padding:14px; margin-bottom:16px; }
+        .sig-badges { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+        .sig-badge { font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px;
+                     background: rgba(245,158,11,.16); color:#fbbf24; text-transform:uppercase; letter-spacing:.4px; }
+        .sig-explain { font-size:11px; color:var(--text-dim); line-height:1.7; }
+        .sig-explain p { margin-bottom:4px; }
+        .detail-section { margin-bottom:18px; }
+        .detail-section h4 { font-size:11px; font-weight:700; color:var(--text-muted);
+                     text-transform:uppercase; letter-spacing:.7px; margin-bottom:8px; }
+        .dl-row { display:flex; justify-content:space-between; gap:10px; padding:5px 0;
+                  border-bottom:1px solid var(--border); font-size:12px; }
+        .dl-row:last-child { border-bottom:none; }
+        .dl-row dt { color:var(--text-muted); }
+        .dl-row dd { color:var(--text); text-align:right; font-family:'JetBrains Mono',monospace;
+                     font-size:11px; word-break:break-all; max-width:60%; }
+        .perm-row { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:12px;
+                    border-bottom:1px solid var(--border); }
+        .perm-row code { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-dim); }
+        .ev-row { padding:8px 0; border-bottom:1px solid var(--border); font-size:11px; }
+        .ev-row:last-child { border-bottom:none; }
+        .ev-meta { display:flex; justify-content:space-between; color:var(--text-muted); margin-bottom:3px; }
+        .ev-kind { font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+        .ev-allow  { color: var(--green); }
+        .ev-deny, .ev-blocked { color: var(--amber); }
+        .ev-breach, .ev-attack { color: var(--red-bright); }
+        .ev-revoke { color: var(--red-bright); }
+        .ev-policy, .ev-connector, .ev-sync { color: var(--blue-bright); }
+        .checks-grid { margin-top:6px; display:flex; flex-direction:column; gap:3px; }
+        .check-line { display:flex; gap:6px; font-size:10px; color:var(--text-muted); }
+        .check-ok { color: var(--green); }
+        .check-bad { color: var(--red-bright); }
+        .demo-btns { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+        .demo-btn { font-size:12px; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer;
+                    border:1px solid var(--border2); background:var(--surface2); color:var(--text); }
+        .demo-btn:hover { border-color: var(--blue); }
+        .demo-btn.good { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.4); color:#86efac; }
+        .demo-btn.bad  { background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.35); color:#fca5a5; }
+        .conn-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+                     padding:16px; display:flex; flex-direction:column; gap:8px; }
+        .conn-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+        .conn-on { background: var(--green); } .conn-off { background: var(--text-muted); }
+
+        /* ── Gateway (restored circuit-flow view), recolored to merged dark ── */
+        .gw-intro{color:var(--text-dim);font-size:13px;line-height:1.55;max-width:760px;margin-bottom:16px}
+        .gw-intro em{color:var(--blue-bright);font-style:normal}
+        .gw-bar{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+        .gw-pick{display:flex;flex-direction:column;gap:6px}
+        .gw-pick>label{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+        .gw-pick select{width:auto;min-width:230px}
+        .gw-bindrow{flex-direction:row;align-items:center;gap:10px}
+        .gw-bindrow>label{margin-right:2px}
+        .gw-bindnote{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)}
+        .gw-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+        .gw-atk-label{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-bright);margin-left:8px}
+        .gw-toggle{position:relative;width:42px;height:23px;background:var(--border2);border-radius:999px;cursor:pointer;transition:.15s;flex:none}
+        .gw-toggle.on{background:var(--green)}
+        .gw-toggle::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.15s}
+        .gw-toggle.on::after{left:21px}
+        .gw-flow{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;align-items:stretch;gap:0;
+          background:linear-gradient(180deg,#0c1120,#10172a);border:1px solid var(--border);border-radius:15px;padding:22px 18px;margin-bottom:16px}
+        .gw-node{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:14px 10px;border-radius:12px;
+          border:1px solid var(--border);background:var(--surface2);transition:border-color .2s,box-shadow .2s,opacity .2s,background .2s}
+        .gw-node-role{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)}
+        .gw-node-glyph{transform:scale(1.35);margin:2px 0}
+        .gw-node-name{font-weight:600;font-size:15px}
+        .gw-node-sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-dim);line-height:1.4;max-width:170px}
+        .gw-node.pass{border-color:rgba(34,197,94,.4);box-shadow:0 0 22px rgba(34,197,94,.12)}
+        .gw-node.pass .gw-node-name{color:var(--green)}
+        .gw-node.fail{border-color:rgba(239,68,68,.4);background:#1d1320;box-shadow:0 0 26px rgba(239,68,68,.16)}
+        .gw-node.fail .gw-node-name{color:var(--red-bright)}
+        .gw-node.breach{border-color:rgba(239,68,68,.4)} .gw-node.breach .gw-node-name{color:var(--red-bright)}
+        .gw-node.dark{opacity:.34;border-style:dashed} .gw-node.dark .gw-node-sub{color:var(--red-bright)}
+        .gw-wire{position:relative;align-self:center;min-width:78px;height:2px;margin:0 6px;background:var(--border);border-radius:2px}
+        .gw-wire-label{position:absolute;top:-19px;left:50%;transform:translateX(-50%);white-space:nowrap;
+          font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.04em;color:var(--text-muted)}
+        .gw-current{position:absolute;top:50%;left:0;width:7px;height:7px;border-radius:50%;margin-top:-3.5px;margin-left:-3.5px;opacity:0}
+        .gw-wire.live,.gw-wire.pass{background:linear-gradient(90deg,rgba(34,197,94,.4),var(--green))}
+        .gw-wire.live .gw-current,.gw-wire.pass .gw-current{opacity:1;background:var(--green);box-shadow:0 0 9px var(--green);animation:gwflow 1.15s linear infinite}
+        .gw-wire.broken{background:repeating-linear-gradient(90deg,rgba(239,68,68,.4) 0 6px,transparent 6px 11px)}
+        .gw-wire.broken::after{content:"";position:absolute;top:50%;left:50%;width:11px;height:11px;transform:translate(-50%,-50%) rotate(45deg);
+          border-right:2px solid var(--red-bright);border-bottom:2px solid var(--red-bright)}
+        @keyframes gwflow{from{left:0} to{left:100%}}
+        .gw-banner{border-radius:11px;padding:12px 15px;font-size:13px;line-height:1.5;margin-bottom:18px;border:1px solid var(--border)}
+        .gw-banner.ok{background:rgba(34,197,94,.06);border-color:rgba(34,197,94,.4);color:var(--text)} .gw-banner.ok b{color:var(--green)}
+        .gw-banner.bad{background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.4);color:var(--text)} .gw-banner.bad b{color:var(--red-bright)}
+        .gw-banner.idle{color:var(--text-dim)} .gw-banner em{color:var(--blue-bright);font-style:normal}
+        .gw-offnote{font-size:12px;color:var(--amber);margin:-8px 0 16px;line-height:1.5}
+        .gw-checks-head{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin:4px 2px 9px}
+        .gw-checks{display:grid;gap:5px}
+        .gw-check{display:grid;grid-template-columns:18px 140px 1fr;align-items:baseline;gap:10px;padding:8px 12px;border-radius:8px;
+          background:var(--surface2);border:1px solid var(--border);font-size:12.5px}
+        .gw-tick{font-family:'JetBrains Mono',monospace;font-weight:600;text-align:center}
+        .gw-cname{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text)}
+        .gw-cdetail{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-dim);line-height:1.4}
+        .gw-check.ok{border-left:2px solid var(--green)} .gw-check.ok .gw-tick{color:var(--green)}
+        .gw-check.bad{border-left:2px solid var(--red-bright);background:#1c1219} .gw-check.bad .gw-tick{color:var(--red-bright)}
+
+        /* ── Full-screen detail overlay ── */
+        #detail-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:32px}
+        #detail-overlay .ov-scrim{position:absolute;inset:0;background:rgba(2,6,14,.74);backdrop-filter:blur(3px)}
+        #detail-overlay .ov-card{position:relative;width:min(1040px,96vw);max-height:92vh;display:flex;flex-direction:column;
+          background:var(--surface);border:1px solid var(--border2);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+        .ov-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
+        .ov-close{background:var(--surface2);border:1px solid var(--border);border-radius:9px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);flex:none}
+        .ov-close:hover{color:var(--text);border-color:var(--border2)}
+        .ov-body{padding:22px 24px;overflow-y:auto}
+        .ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+        @media (max-width:760px){ .ov-grid{grid-template-columns:1fr} #detail-overlay{padding:10px} }
+        .ov-comp-row{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;padding:9px 12px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);margin-bottom:6px;font-size:12.5px}
+        .ov-comp-row.ok{border-left:2px solid var(--green)} .ov-comp-row.bad{border-left:2px solid var(--red-bright);background:#1c1219}
+        .ov-comp-tick{font-weight:700;text-align:center}
+        .ov-comp-row.ok .ov-comp-tick{color:var(--green)} .ov-comp-row.bad .ov-comp-tick{color:var(--red-bright)}
+        .ov-verdict{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;padding:6px 12px;border-radius:8px}
+        .ov-verdict.ok{background:rgba(34,197,94,.14);color:var(--green)} .ov-verdict.bad{background:rgba(239,68,68,.12);color:var(--red-bright)}
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════════ SIDEBAR ══════════════════════════════════════ -->
+<aside id="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-mark">F</div>
+        <div>
+            <div class="logo-text">FUSE</div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-section-label">Control Plane</div>
+        <a href="#" class="nav-link active" onclick="showView('dashboard', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+            </svg>
+            Dashboard
+        </a>
+        <a href="#" class="nav-link" onclick="showView('connectors', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+            </svg>
+            Connectors
+        </a>
+        <a href="#" class="nav-link" onclick="showView('monitor', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            Token Monitor
+        </a>
+        <a href="#" class="nav-link" onclick="showView('gateway', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            Gateway
+        </a>
+
+        <div class="nav-section-label" style="margin-top:12px">Governance</div>
+        <a href="#" class="nav-link" onclick="showView('policy', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z M12 3l7 4v5c0 4-3 7-7 8-4-1-7-4-7-8V7l7-4z"/>
+            </svg>
+            Policy
+        </a>
+        <a href="#" class="nav-link" onclick="showView('compliance', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Compliance
+            <span class="nav-badge" id="nav-compliance-count" style="display:none">0</span>
+        </a>
+        <a href="#" class="nav-link" onclick="showView('audit', this);return false;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+            Audit Log
+        </a>
+        <a href="/static/presentation.html" target="_blank" class="nav-link">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            Product Presentation ↗
+        </a>
+    </nav>
+
+    <!-- API status (referenced by checkHealth; not shown) -->
+    <span id="api-dot" class="api-dot pending" style="display:none"></span>
+    <span id="api-label" style="display:none"></span>
+</aside>
+
+<!-- ══════════════════════ MAIN ═══════════════════════════════════════════ -->
+<div id="main">
+
+    <!-- Topbar -->
+    <header id="topbar">
+        <div>
+            <div class="topbar-title">Third-Party Token Governance</div>
+            <div class="topbar-sub" id="topbar-sub">See, monitor and lock down every vendor token — with sender-bound (DPoP) enforcement</div>
+        </div>
+        <div class="topbar-actions">
+            <div class="icon-btn" onclick="refreshCurrent()" title="Refresh this view" id="refresh-icon">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </div>
+            <div class="icon-btn" title="View compliance findings" onclick="openAlerts()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span class="alert-pip" id="alert-pip"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <div id="content">
+        <div id="dashboard-view" class="view-panel">
+
+        <!-- ── KPI overview (each card routes to its detail view) ─────── -->
+        <div class="section-header">
+            <div class="section-title">Overview</div>
+            <div style="display:flex;align-items:center;gap:10px">
+                <label style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-family:'JetBrains Mono',monospace">Company</label>
+                <select id="company-select" class="settings-select" style="width:auto;min-width:200px" onchange="onCompanyChange(this.value)">
+                    <option value="__all">All companies</option>
+                </select>
+                <span class="section-action" id="last-updated" style="margin-left:6px">—</span>
+            </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin:-6px 0 16px">Pick a company to scope the dashboard, or view all. Click any statistic to open its detail view.</div>
+        <div class="grid-4" style="margin-bottom:24px">
+
+            <div class="kpi-card kpi-border-azure" style="cursor:pointer" onclick="gotoView('monitor',{platform:'azure'})" title="View Azure connections in Token Monitor">
+                <div class="kpi-label">Azure / Entra Apps</div>
+                <div class="kpi-value" id="kpi-azure">—</div>
+                <div class="kpi-sub">Entra ID · Service Principals →</div>
+                <div class="kpi-glow" style="background:var(--azure)"></div>
+            </div>
+
+            <div class="kpi-card kpi-border-aws" style="cursor:pointer" onclick="gotoView('monitor',{platform:'github'})" title="View GitHub connections in Token Monitor">
+                <div class="kpi-label">GitHub Apps</div>
+                <div class="kpi-value" id="kpi-github">—</div>
+                <div class="kpi-sub">Installations · OAuth · PATs →</div>
+                <div class="kpi-glow" style="background:#c9d1d9"></div>
+            </div>
+
+            <div class="kpi-card kpi-border-gcp" style="cursor:pointer" onclick="gotoView('gateway')" title="Manage binding in Gateway">
+                <div class="kpi-label">Bound Tokens</div>
+                <div class="kpi-value" style="color:var(--green)" id="kpi-bound">—</div>
+                <div class="kpi-sub">Sender-constrained (DPoP) →</div>
+                <div class="kpi-glow" style="background:var(--green)"></div>
+            </div>
+
+            <div class="kpi-card kpi-border-purple" style="cursor:pointer" onclick="gotoView('monitor',{risk:'write-permissions'})" title="View high-risk connections in Token Monitor">
+                <div class="kpi-label">High-Risk Connections</div>
+                <div class="kpi-value" style="color:var(--red-bright)" id="kpi-critical">—</div>
+                <div class="kpi-sub">Over-scoped, unbound or stale →</div>
+                <div class="kpi-glow" style="background:var(--red)"></div>
+            </div>
+        </div>
+
+        <!-- Second KPI row: governance shortcuts -->
+        <div class="grid-4" style="margin-bottom:24px">
+            <div class="kpi-card" style="cursor:pointer;border-left:3px solid var(--amber)" onclick="gotoView('compliance')" title="Open Compliance findings">
+                <div class="kpi-label">Compliance Findings</div>
+                <div class="kpi-value" style="color:var(--amber)" id="kpi-findings">—</div>
+                <div class="kpi-sub">Non-compliant items →</div>
+            </div>
+            <div class="kpi-card" style="cursor:pointer;border-left:3px solid var(--blue)" onclick="gotoView('monitor')" title="Open the full grant inventory">
+                <div class="kpi-label">Total Connections</div>
+                <div class="kpi-value" id="kpi-total">—</div>
+                <div class="kpi-sub">Across all sources →</div>
+            </div>
+            <div class="kpi-card" style="cursor:pointer;border-left:3px solid var(--purple)" onclick="gotoView('connectors')" title="Manage connectors & companies">
+                <div class="kpi-label">Connected Sources</div>
+                <div class="kpi-value" id="kpi-connectors">—</div>
+                <div class="kpi-sub">Connectors →</div>
+            </div>
+            <div class="kpi-card" style="cursor:pointer;border-left:3px solid var(--text-muted)" onclick="gotoView('audit')" title="Open the audit log">
+                <div class="kpi-label">Audit Events</div>
+                <div class="kpi-value" id="kpi-audit">—</div>
+                <div class="kpi-sub">Activity & revocations →</div>
+            </div>
+        </div>
+        <div id="dashboard-companies"></div>
+    </div><!-- /dashboard-view -->
+
+
+        <!-- ── Policy View (per-company, gateway tokens only) ────────── -->
+        <div id="policy-view" class="view-panel" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">Policy</div>
+                <span style="font-size:11px;color:var(--text-muted)"><span class="section-action" onclick="loadPolicy()">Refresh</span></span>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:18px;max-width:860px;line-height:1.7">
+                Govern the <strong style="color:var(--text)">sender-bound (gateway) tokens</strong> per company. Apply a
+                group policy to a whole company, or set each token's <strong style="color:var(--text)">DPoP binding</strong> and
+                <strong style="color:var(--text)">expiry time</strong> individually.
+            </div>
+            <div id="policy-groups">
+                <div class="skel" style="height:120px"></div>
+            </div>
+        </div>
+
+
+        <!-- ── Token Monitor View (native grant inventory) ───────────── -->
+        <div id="monitor-view" class="view-panel" style="display:none">
+            <div class="section-header">
+                <div class="section-title">Token Monitor — Grant Inventory</div>
+                <span style="font-size:11px;color:var(--text-muted)"><span id="grant-count">—</span> grants</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;max-width:900px;line-height:1.7">
+                Every OAuth grant, app install, PAT and OAuth authorization — with the full detail showing
+                <strong style="color:var(--text)">when a token was last used, by whom, the consent chain,
+                publisher verification, permissions, and the change/event history</strong>. Click any row for its detail.
+            </div>
+            <div class="card" style="margin-bottom:16px">
+                <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+                    <div style="min-width:200px">
+                        <label class="settings-label">Company</label>
+                        <select id="grant-tenant" class="settings-select" onchange="loadGrants()"></select>
+                    </div>
+                    <div>
+                        <label class="settings-label">Type</label>
+                        <select id="grant-type" class="settings-select" onchange="loadGrants()">
+                            <option value="">All</option><option value="application">Application</option><option value="delegated">Delegated</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="settings-label">Risk</label>
+                        <select id="grant-risk" class="settings-select" onchange="loadGrants()">
+                            <option value="">All</option>
+                            <option value="write-permissions">Write permissions</option>
+                            <option value="unverified-publisher">Unverified publisher</option>
+                            <option value="user-consented">User-consented</option>
+                            <option value="never-used">Never used</option>
+                            <option value="dormant">Dormant (&gt;90d)</option>
+                            <option value="all-repos">All repositories</option>
+                            <option value="never-reconfigured">Never reconfigured</option>
+                        </select>
+                    </div>
+                    <div style="flex:1;min-width:160px">
+                        <label class="settings-label">Search vendor</label>
+                        <input id="grant-search" class="settings-input" placeholder="vendor…" oninput="grantSearchDebounced()">
+                    </div>
+                    <label class="settings-checkbox-container" style="margin-bottom:6px">
+                        <input type="checkbox" id="grant-inactive" onchange="loadGrants()"><span>Include removed</span>
+                    </label>
+                </div>
+                <div style="margin-top:10px" id="grant-active-filter"></div>
+                <div id="grant-stats" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px"></div>
+            </div>
+            <div class="card card-sm" style="padding:0;overflow:hidden;margin-bottom:24px">
+                <div style="overflow-x:auto">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>Vendor app</th><th>Type</th><th>Resource</th><th>Permissions</th>
+                            <th>Risk</th><th>Consent</th><th>Last used</th><th>Signals</th><th>First seen</th>
+                        </tr></thead>
+                        <tbody id="grants-tbody">
+                            <tr><td colspan="9" style="padding:28px;text-align:center;color:var(--text-muted);font-size:13px">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Connectors View ───────────────────────────────────────── -->
+        <div id="connectors-view" class="view-panel" style="display:none">
+            <div class="section-header">
+                <div class="section-title">Connectors</div>
+                <div>
+                    <span class="section-action" onclick="addCompanyPrompt()" style="margin-right:14px">+ Add Company</span>
+                    <span class="section-action" onclick="quickConnectDemo()">⚡ Quick-connect demo</span>
+                </div>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:18px;max-width:780px;line-height:1.7">
+                Organize sources of visibility under <strong style="color:var(--text)">companies</strong>. Create a company,
+                then add connectors under it. Nothing auto-registers — each connector prompts for its own config.
+                <strong style="color:var(--text)">Quick-connect demo</strong> wires the bundled company (:8010) and vendor (:8020).
+            </div>
+            <div id="connectors-grouped" style="margin-bottom:24px">
+                <div class="skel" style="height:120px"></div>
+            </div>
+
+            <div class="section-header"><div class="section-title">Add a Source</div></div>
+            <div class="card" style="margin-bottom:24px">
+                <div class="grid-2" style="gap:16px;align-items:end">
+                    <div>
+                        <label class="settings-label">Connector type</label>
+                        <select id="conn-type" class="settings-select" onchange="renderConnectorForm()"></select>
+                    </div>
+                    <div>
+                        <label class="settings-label">Company</label>
+                        <select id="conn-company" class="settings-select"></select>
+                    </div>
+                </div>
+                <div id="conn-form" style="margin-top:16px"></div>
+                <div class="settings-footer">
+                    <button class="settings-save-btn" onclick="addConnector()">Connect source</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Gateway View (restored circuit-flow) ──────────────────── -->
+        <div id="gateway-view" class="view-panel" style="display:none">
+            <div class="section-header">
+                <div class="section-title">Gateway — Inline DPoP Enforcement</div>
+                <div class="section-action" onclick="loadGateway()">Refresh</div>
+            </div>
+            <div class="grid-3" style="gap:16px;margin-bottom:20px">
+                <!-- Token Binding posture donut (moved from Dashboard) -->
+                <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+                    <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:16px">Token Binding Posture</div>
+                    <svg width="120" height="120" viewBox="0 0 100 100">
+                        <g class="donut-ring">
+                            <circle class="donut-track" cx="50" cy="50" r="36"/>
+                            <circle id="donut-seg-bound" class="donut-seg" cx="50" cy="50" r="36" stroke="#22c55e" stroke-dasharray="0 100" stroke-dashoffset="0"/>
+                            <circle id="donut-seg-bearer" class="donut-seg" cx="50" cy="50" r="36" stroke="#f59e0b" stroke-dasharray="0 100" stroke-dashoffset="0"/>
+                            <circle id="donut-seg-stale" class="donut-seg" cx="50" cy="50" r="36" stroke="#ef4444" stroke-dasharray="0 100" stroke-dashoffset="0"/>
+                        </g>
+                        <text x="50" y="46" class="donut-label-val" id="donut-val">—</text>
+                        <text x="50" y="57" class="donut-label-sub">BOUND</text>
+                    </svg>
+                    <div style="display:flex;gap:14px;margin-top:12px">
+                        <span style="font-size:10px;color:var(--text-muted)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e"></span> Bound</span>
+                        <span style="font-size:10px;color:var(--text-muted)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></span> Bearer</span>
+                        <span style="font-size:10px;color:var(--text-muted)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444"></span> Visibility</span>
+                    </div>
+                </div>
+                <div class="card" style="grid-column:span 2;display:flex;align-items:center">
+                    <div class="gw-intro" style="margin-bottom:0">The vendor doesn't call the company directly — it routes <em>through Fuse</em>.
+                        Fuse runs the four DPoP checks inline and forwards only verified requests, with a signed assertion the
+                        company trusts. The attacker runs all hit the gateway and stop there — a stolen token alone is useless.</div>
+                </div>
+            </div>
+            <div id="gateway-host"></div>
+        </div>
+
+        <!-- ── Compliance View ───────────────────────────────────────── -->
+        <div id="compliance-view" class="view-panel" style="display:none">
+            <div class="section-header">
+                <div class="section-title">Compliance Posture</div>
+                <span style="font-size:11px;color:var(--text-muted)"><span id="compliance-finding-count">—</span> findings · <span class="section-action" onclick="loadCompliance()">Refresh</span></span>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;max-width:860px;line-height:1.7">
+                Negative compliance status only — the concrete risk findings that need attention across the
+                connection inventory. Compliant connections are not shown.
+            </div>
+            <div id="compliance-severity-bar" style="display:flex;gap:10px;margin-bottom:16px"></div>
+            <div class="section-header"><div class="section-title" style="font-size:14px">Findings</div></div>
+            <div id="compliance-findings" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px"></div>
+        </div>
+
+        <!-- ── Audit Log View ────────────────────────────────────────── -->
+        <div id="audit-view" class="view-panel" style="display:none">
+            <div class="section-header">
+                <div class="section-title">Activity &amp; Audit Log</div>
+                <span style="font-size:11px;color:var(--text-muted)"><span id="audit-count">—</span> events · <span class="section-action" onclick="exportAuditReport()">⬇ Export report</span> · <span class="section-action" onclick="loadAuditView()">Refresh</span></span>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;max-width:860px;line-height:1.7">
+                Every governance action Fuse recorded this session: connector syncs, policy changes, revocations,
+                gateway allows/blocks and breach attempts — newest first.
+            </div>
+            <div class="card" style="margin-bottom:24px">
+                <div id="audit-log-panel">
+                    <div style="color:var(--text-muted);font-size:12px;text-align:center;padding:28px">Loading…</div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- backdrop shared by the compliance revision panel -->
+
+<!-- ══════════════════ FULL-SCREEN DETAIL OVERLAY ═══════════════════════════ -->
+<div id="detail-overlay" style="display:none">
+    <div class="ov-scrim" onclick="closeDetail()"></div>
+    <div class="ov-card" role="dialog" aria-modal="true">
+        <div class="ov-head">
+            <div>
+                <div id="ov-title" style="font-size:18px;font-weight:800;color:var(--text)">Connection</div>
+                <div id="ov-subtitle" style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-top:3px">—</div>
+            </div>
+            <button class="ov-close" onclick="closeDetail()" aria-label="Close">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="ov-body" class="ov-body">
+            <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:48px">Loading details…</div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast host -->
+<div id="toast-host"></div>
+
+<script>
+// ── Config ─────────────────────────────────────────────────────────────────
+// Same-origin: the SPA is served by Fuse on :8000 and calls Fuse's own API.
+const API = '';
+
+// ── State ──────────────────────────────────────────────────────────────────
+let sessions   = [];
+let revoked    = new Set();
+let curFilter  = 'all';
+let apiOnline  = false;
+let activeRevisionFramework = null;
+let connectorTypes = [];
+
+// ── Small helpers ────────────────────────────────────────────────────────────
+function provColorOf(p) {
+    return p === 'azure' ? 'var(--azure)'
+         : p === 'github' ? '#c9d1d9'
+         : p === 'salesforce' ? '#00A1E0'
+         : 'var(--purple)';
+}
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+const RISK_BADGE = { 'Low':'risk-low','Medium':'risk-medium','High':'risk-high','Critical':'risk-critical' };
+
+// ── Startup ────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+    loadAll();
+    setInterval(loadAll, 10_000);
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        closeDetail();
+        closeCompliancePanel();
+    }
+});
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function setNav(el) {
+    document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function showView(viewId, el) {
+    setNav(el);
+
+    // Hide all view panels
+    document.querySelectorAll('.view-panel').forEach(panel => {
+        panel.style.display = 'none';
+    });
+
+    // Show target view panel
+    window._currentView = viewId;
+    const target = document.getElementById(viewId + '-view');
+    if (target) {
+        target.style.display = 'block';
+        if (viewId === 'dashboard')   loadAll();
+        if (viewId === 'connectors')  loadConnectors();
+        if (viewId === 'gateway')     loadGateway();
+        if (viewId === 'monitor')     { if (!window._keepMonitorFilter) window._monitorPlatform = null; loadGrants(); }
+        if (viewId === 'compliance')  loadCompliance();
+        if (viewId === 'audit')       loadAuditView();
+        if (viewId === 'policy')      loadPolicy();
+    }
+}
+
+// topbar refresh → reload the active view; alert → compliance findings
+function refreshCurrent() {
+    const v = window._currentView || 'dashboard';
+    const map = { dashboard:loadAll, connectors:loadConnectors, gateway:loadGateway,
+                  monitor:loadGrants, compliance:loadCompliance, audit:loadAuditView, policy:loadPolicy };
+    (map[v] || loadAll)();
+    toast('↻ Refreshed', 'info');
+}
+function openAlerts() { gotoView('compliance'); }
+
+// nav helper — jump to a view and apply an optional filter on arrival
+function gotoView(viewId, opts) {
+    const link = Array.from(document.querySelectorAll('.nav-link'))
+        .find(a => (a.getAttribute('onclick')||'').includes(`'${viewId}'`));
+    // when arriving with a filter, keep it through this showView (sidebar nav clears it)
+    window._keepMonitorFilter = !!(opts && (opts.platform || opts.risk));
+    if (opts && opts.platform) window._monitorPlatform = opts.platform;
+    showView(viewId, link || document.querySelector('.nav-link'));
+    window._keepMonitorFilter = false;
+    if (opts && viewId === 'monitor') {
+        if (opts.source && document.getElementById('grant-tenant')) { document.getElementById('grant-tenant').value = opts.source; }
+        if (opts.risk && document.getElementById('grant-risk')) { document.getElementById('grant-risk').value = opts.risk; }
+        loadGrants();
+    }
+}
+
+// ── Policy view (per-token + per-company group policy) ───────────────────────
+const POLICY_LIFE = [[60,'1 min'],[300,'5 mins'],[900,'15 mins'],[3600,'1 hr'],[21600,'6 hrs'],[86400,'1 day']];
+let policyExpanded = {};   // company id -> bool
+
+async function loadPolicy() {
+    if (!apiOnline) { await checkHealth(); }
+    let d = { companies: [] };
+    try { const r = await fetch(`${API}/api/policy/overview`); d = await r.json(); } catch(_) {}
+    // Policy governs gateway tokens only: real companies, governable + key-holding connections.
+    const groups = (d.companies || [])
+        .filter(g => g.kind === 'company' && g.id)
+        .map(g => ({ ...g, tokens: g.connections.filter(c => c.governable && c.holds_key && !c.revoked) }))
+        .filter(g => g.tokens.length);
+    renderPolicyGroups(groups);
+}
+
+function lifeOptions(sel) {
+    return POLICY_LIFE.map(([v,l]) => `<option value="${v}" ${sel==v?'selected':''}>${l}</option>`).join('');
+}
+
+function renderPolicyGroups(groups) {
+    const host = document.getElementById('policy-groups');
+    if (!host) return;
+    if (!groups.length) {
+        host.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:16px;border:1px dashed var(--border);border-radius:10px">No gateway tokens yet. Connect the Demo Vendor (Connectors → Quick-connect demo) — only key-holding connections can be governed here.</div>`;
+        return;
+    }
+    host.innerHTML = groups.map(g => {
+        const open = policyExpanded[g.id] !== false;  // expanded by default
+        const groupBar = `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface2)">
+                <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px">Group policy →</span>
+                <span style="font-size:11px;color:var(--text-muted)">expiry</span>
+                <select class="settings-select" id="grp-life-${g.id}" style="width:auto">${lifeOptions(300)}</select>
+                <label class="settings-checkbox-container" style="margin-bottom:0"><input type="checkbox" id="grp-bind-${g.id}" checked><span>Require DPoP</span></label>
+                <button class="demo-btn good" onclick="applyCompanyPolicy('${g.id}')">Apply to all ${g.tokens.length}</button>
+            </div>`;
+        const rows = open ? `<div>${g.tokens.map(c => policyRow(c)).join('')}</div>` : '';
+        return `<div style="margin-bottom:16px;border:1px solid var(--border);border-radius:12px;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;background:var(--surface2);cursor:pointer" onclick="togglePolicyGroup('${g.id}')">
+                <span style="font-size:11px;color:var(--text-muted)">${open?'▼':'▶'}</span>
+                <strong style="font-size:13px;color:var(--text)">${esc(g.name)}</strong>
+                <span style="font-size:11px;color:var(--text-muted)">${g.tokens.length} gateway token${g.tokens.length===1?'':'s'}</span>
+            </div>
+            <div style="padding:14px 16px">${groupBar}${rows}</div>
+        </div>`;
+    }).join('');
+}
+
+// per-token: DPoP toggle + expiry time
+function policyRow(c) {
+    const pol = c.policy || {};
+    return `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 12px;border-bottom:1px solid var(--border)">
+        <div style="flex:1;min-width:150px"><span style="font-weight:600;color:var(--text);font-size:13px">${esc(c.name)}</span>
+            <span class="badge badge-${esc(c.platform)}" style="margin-left:8px">${esc((c.platform||'').toUpperCase())}</span></div>
+        <label class="settings-checkbox-container" style="margin-bottom:0">
+            <input type="checkbox" ${pol.binding_required?'checked':''}
+                   onchange="setPolicy('${esc(c.id)}',{binding_required:this.checked})"><span>DPoP binding</span></label>
+        <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;color:var(--text-muted)">expiry</span>
+            <select class="settings-select" style="width:auto" onchange="setPolicy('${esc(c.id)}',{lifetime_seconds:parseInt(this.value)})">${lifeOptions(pol.lifetime_seconds)}</select>
+        </div>
+        <button class="demo-btn" onclick="openGrantDetail('${esc(c.id)}')">Detail</button>
+    </div>`;
+}
+
+function togglePolicyGroup(id) { policyExpanded[id] = policyExpanded[id] === false; loadPolicy(); }
+
+async function applyCompanyPolicy(companyId) {
+    const life = parseInt(document.getElementById(`grp-life-${companyId}`).value);
+    const bind = document.getElementById(`grp-bind-${companyId}`).checked;
+    try {
+        const r = await fetch(`${API}/api/policy/bulk`, {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ filter:{ company: companyId, governable:true }, policy:{ lifetime_seconds:life, binding_required:bind } })});
+        const d = await r.json();
+        toast(`✓ Group policy applied to ${d.matched} token(s)`, 'success');
+    } catch(_) { toast('❌ Group policy failed','danger'); }
+    await loadPolicy(); loadSessions();
+}
+
+// ── Compliance view (non-compliant findings only) ───────────────────────────
+const SEV_COLOR = { high:'var(--red-bright)', medium:'var(--amber)', low:'var(--blue-bright)' };
+
+async function loadCompliance() {
+    if (!apiOnline) await checkHealth();
+    let findings = { total:0, by_severity:{}, findings:[] };
+    try { findings = await fetch(`${API}/api/compliance/findings`).then(r=>r.json()); } catch(_) {}
+    renderComplianceFindings(findings);
+}
+
+function renderComplianceFindings(d) {
+    document.getElementById('compliance-finding-count').textContent = d.total || 0;
+    // severity summary chips
+    const bar = document.getElementById('compliance-severity-bar');
+    const sv = d.by_severity || {};
+    bar.innerHTML = ['high','medium','low'].map(s => `
+        <div style="flex:1;background:var(--surface2);border:1px solid var(--border);border-left:3px solid ${SEV_COLOR[s]};border-radius:10px;padding:12px 14px">
+            <div style="font-size:22px;font-weight:800;color:${SEV_COLOR[s]}">${sv[s]||0}</div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:capitalize">${s} severity</div>
+        </div>`).join('');
+    // findings list
+    const el = document.getElementById('compliance-findings');
+    if (!d.findings || !d.findings.length) {
+        el.innerHTML = '<div style="color:var(--green);font-size:13px;padding:18px;text-align:center;border:1px dashed var(--border);border-radius:10px">✓ No non-compliant findings. Posture is clean.</div>';
+        return;
+    }
+    el.innerHTML = d.findings.map(f => {
+        const c = SEV_COLOR[f.severity] || 'var(--text-muted)';
+        const action = f.kind === 'risk'
+            ? `<button class="demo-btn" onclick="gotoView('monitor'${f.signal?`,{risk:'${f.signal}'}`:''})">Review in Token Monitor →</button>`
+            : '';
+        return `<div style="display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border:1px solid var(--border);border-left:3px solid ${c};border-radius:10px;padding:13px 15px">
+            <div style="flex:1">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${c}">${esc(f.severity)}</span>
+                    <strong style="font-size:13px;color:var(--text)">${esc(f.title)}</strong>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${esc(f.detail)}</div>
+                <div style="margin-top:8px">${action}</div>
+            </div></div>`;
+    }).join('');
+}
+
+function closeCompliancePanel() {
+    const p = document.getElementById('compliance-side-panel'); if (p) p.classList.remove('open');
+    const b = document.getElementById('panel-backdrop'); if (b) b.classList.remove('show');
+}
+
+// ── Load everything ────────────────────────────────────────────────────────
+async function loadAll() {
+    const icon = document.getElementById('refresh-icon');
+    if (icon) icon.querySelector('svg').style.animation = 'spin .8s linear infinite';
+
+    await checkHealth();
+    await loadSessions();
+    await loadDashboardCounts();
+
+    if (icon) icon.querySelector('svg').style.animation = '';
+    const lu = document.getElementById('last-updated');
+    if (lu) lu.textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+
+// Fill the governance-shortcut KPIs (connectors, compliance findings, audit events)
+async function loadDashboardCounts() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    if (!apiOnline) { set('kpi-findings','—'); set('kpi-connectors','—'); set('kpi-audit','—'); return; }
+    try {
+        const [conns, findings, audit] = await Promise.all([
+            fetch(`${API}/api/connectors`).then(r=>r.json()).catch(()=>[]),
+            fetch(`${API}/api/compliance/findings`).then(r=>r.json()).catch(()=>({total:0,by_severity:{}})),
+            fetch(`${API}/api/audit`).then(r=>r.json()).catch(()=>({total:0})),
+        ]);
+        window._connectorCount = (conns||[]).length;
+        set('kpi-connectors', window._connectorCount);
+        set('kpi-findings', findings.total || 0);
+        set('kpi-audit', audit.total || 0);
+        const navc = document.getElementById('nav-compliance-count');
+        if (navc) { const h = (findings.by_severity && findings.by_severity.high) || 0;
+            if (findings.total) { navc.textContent = findings.total; navc.style.display=''; navc.style.background = h? 'rgba(239,68,68,.2)':''; }
+            else navc.style.display='none'; }
+    } catch(_) {}
+}
+
+// ── Health check ───────────────────────────────────────────────────────────
+async function checkHealth() {
+    const dot = document.getElementById('api-dot');
+    const lbl = document.getElementById('api-label');
+    try {
+        const r = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(3000) });
+        if (r.ok) {
+            dot.className = 'api-dot online';
+            lbl.textContent = 'API Connected';
+            lbl.style.color = 'var(--green)';
+            apiOnline = true;
+            return;
+        }
+    } catch (_) {}
+    dot.className = 'api-dot offline';
+    lbl.textContent = 'API offline — mock data';
+    lbl.style.color = 'var(--red-bright)';
+    apiOnline = false;
+}
+
+// ── Load sessions ──────────────────────────────────────────────────────────
+async function loadSessions() {
+    let data;
+    try {
+        if (apiOnline) {
+            const r = await fetch(`${API}/api/sessions`);
+            data = await r.json();
+        } else {
+            data = mockSessions();
+        }
+    } catch (_) {
+        data = mockSessions();
+    }
+
+    // normalize so a missing field never renders as undefined / NaN
+    sessions = (data || []).filter(s => s && !revoked.has(s.id)).map(s => ({
+        id: s.id, vendor: s.vendor || '—', provider: s.provider || 'saas',
+        platform: s.platform || s.provider || 'SaaS', resource: s.resource || '—',
+        scope: s.scope || '—', expires_in: s.expires_in || '—',
+        risk_level: s.risk_level || 'Low', is_critical: !!s.is_critical,
+        last_seen: s.last_seen || null,
+        token_usage: Number.isFinite(s.token_usage) ? s.token_usage : 0,
+        usage_limit: Number.isFinite(s.usage_limit) ? s.usage_limit : 100,
+        bound: !!s.bound, token_kind: s.token_kind || 'bearer',
+        governable: !!s.governable, revoked: !!s.revoked,
+        company: s.company || null, company_name: s.company_name || 'Unassigned',
+    }));
+    populateCompanySwitcher();
+    renderKPIs();
+}
+
+// ── Company switcher (scopes Dashboard + Connectors) ─────────────────────────
+let selectedCompany = '__all';
+function companyList() {
+    const seen = new Map();
+    sessions.forEach(s => { if (!seen.has(s.company_name)) seen.set(s.company_name, s.company); });
+    (companies||[]).forEach(c => { if (!seen.has(c.name)) seen.set(c.name, c.id); });
+    return Array.from(seen, ([name, id]) => ({ name, id })).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function populateCompanySwitcher() {
+    const sel = document.getElementById('company-select');
+    if (!sel) return;
+    const list = companyList();
+    const cur = selectedCompany;
+    sel.innerHTML = `<option value="__all">All companies</option>`
+        + list.map(c => `<option value="${esc(c.company_name||c.name)}">${esc(c.name)}</option>`).join('')
+        + `<option value="__add">+ Add company…</option>`;
+    sel.value = (cur === '__all' || list.some(c => (c.company_name||c.name) === cur)) ? cur : '__all';
+    selectedCompany = sel.value === '__add' ? '__all' : sel.value;
+}
+async function onCompanyChange(val) {
+    if (val === '__add') {
+        await addCompanyPrompt();
+        document.getElementById('company-select').value = selectedCompany;
+        return;
+    }
+    selectedCompany = val;   // scopes the Dashboard only
+    renderKPIs();
+}
+function scopedSessions() {
+    if (selectedCompany === '__all') return sessions;
+    return sessions.filter(s => (s.company_name || 'Unassigned') === selectedCompany);
+}
+
+// ── Audit Log view ───────────────────────────────────────────────────────────
+async function loadAuditView() {
+    if (!apiOnline) await checkHealth();
+    let entries = [];
+    if (apiOnline) {
+        try { const r = await fetch(`${API}/api/audit`); const d = await r.json(); entries = d.entries || []; } catch(_) {}
+    }
+    const el = document.getElementById('audit-log-panel');
+    const cnt = document.getElementById('audit-count');
+    if (cnt) cnt.textContent = entries.length;
+    if (!el) return;
+    if (!entries.length) {
+        el.innerHTML = '<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:28px">No activity recorded yet. Connect a source, set policy, or run a gateway request.</div>';
+        return;
+    }
+    el.innerHTML = entries.map(e => `<div class="audit-entry">${esc(e)}</div>`).join('');
+    window._auditEntries = entries;
+}
+
+// Export the audit log as a timestamped text report (client-side download)
+async function exportAuditReport() {
+    let entries = window._auditEntries;
+    if (!entries) {
+        try { const d = await fetch(`${API}/api/audit`).then(r=>r.json()); entries = d.entries || []; } catch(_) { entries = []; }
+    }
+    if (!entries.length) { toast('No audit events to export yet.', 'warn'); return; }
+    const header = `Fuse — Activity & Audit Report\nGenerated: ${new Date().toISOString()}\nEvents: ${entries.length}\n${'='.repeat(60)}\n\n`;
+    const blob = new Blob([header + entries.join('\n')], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `fuse-audit-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.txt`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    toast('⬇ Audit report exported', 'success');
+}
+
+// ── Render KPIs (dashboard overview; each routes to its detail view) ────────
+let bindingCounts = { bound: 0, bearer: 0, visibility: 0 };
+function countOf(list) {
+    let azure=0, github=0, bound=0, highrisk=0, bearerGov=0, visibility=0;
+    list.forEach(s => {
+        if (s.provider === 'azure') azure++;
+        if (s.provider === 'github') github++;
+        if (s.bound) bound++;
+        else if (s.governable) bearerGov++;
+        else visibility++;
+        if (s.risk_level === 'High' || s.risk_level === 'Critical') highrisk++;
+    });
+    return { azure, github, bound, highrisk, bearerGov, visibility, total: list.length };
+}
+function renderKPIs() {
+    const scoped = scopedSessions();
+    const c = countOf(scoped);
+    bindingCounts = { bound: c.bound, bearer: c.bearerGov, visibility: c.visibility };
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('kpi-azure', c.azure);
+    set('kpi-github', c.github);
+    set('kpi-bound', c.bound);
+    set('kpi-critical', c.highrisk);
+    set('kpi-total', c.total);
+    set('kpi-connectors', (window._connectorCount != null ? window._connectorCount : '—'));
+    const pip = document.getElementById('alert-pip'); if (pip) pip.style.display = c.highrisk > 0 ? '' : 'none';
+    renderGatewayDonut();
+    renderDashboardCompanies();
+}
+
+// When "All companies" is selected, show one company section after another.
+function renderDashboardCompanies() {
+    const host = document.getElementById('dashboard-companies');
+    if (!host) return;
+    if (selectedCompany !== '__all') { host.innerHTML = ''; return; }
+    const groups = companyList().map(co => ({
+        name: co.name,
+        items: sessions.filter(s => (s.company_name || 'Unassigned') === (co.company_name || co.name)),
+    })).filter(g => g.items.length);
+    if (!groups.length) { host.innerHTML = ''; return; }
+    host.innerHTML = `<div class="section-header" style="margin-top:8px"><div class="section-title">By company</div></div>`
+      + groups.map(g => {
+        const c = countOf(g.items);
+        const stat = (label, val, color) => `<div style="flex:1;min-width:90px"><div style="font-size:20px;font-weight:800;color:${color||'var(--text)'}">${val}</div><div style="font-size:10px;color:var(--text-muted)">${label}</div></div>`;
+        return `<div class="card" style="margin-bottom:14px;cursor:pointer" onclick="pickCompany('${esc(g.name)}')">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <strong style="font-size:14px;color:var(--text)">${esc(g.name)}</strong>
+                <span style="font-size:11px;color:var(--text-muted)">${g.items.length} connections →</span>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+                ${stat('Azure', c.azure, 'var(--azure)')}
+                ${stat('GitHub', c.github, '#c9d1d9')}
+                ${stat('Bound', c.bound, 'var(--green)')}
+                ${stat('High-risk', c.highrisk, 'var(--red-bright)')}
+            </div></div>`;
+    }).join('');
+}
+function pickCompany(name) {
+    selectedCompany = name;
+    const sel = document.getElementById('company-select'); if (sel) sel.value = name;
+    renderKPIs();
+}
+
+// Token binding posture donut — lives on the Gateway view now
+function renderGatewayDonut() {
+    const { bound, bearer, visibility } = bindingCounts;
+    const total = bound + bearer + visibility;
+    const pct = total ? Math.round(bound / total * 100) : 0;
+    const valEl = document.getElementById('donut-val'); if (valEl) valEl.textContent = pct + '%';
+    const C = 100;
+    const segB = total ? (bound / total) * C : 0;
+    const segR = total ? (bearer / total) * C : 0;
+    const segV = total ? (visibility / total) * C : 0;
+    const set = (id, len, off) => {
+        const el = document.getElementById(id);
+        if (el) { el.setAttribute('stroke-dasharray', `${len} ${C}`); el.setAttribute('stroke-dashoffset', off); }
+    };
+    set('donut-seg-bound',  segB, 0);
+    set('donut-seg-bearer', segR, -segB);
+    set('donut-seg-stale',  segV, -(segB + segR));
+}
+
+function dl(rows) {
+    return rows.map(([k,v]) => `<div class="dl-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+    const map = { success:'t-success', danger:'t-danger', info:'t-info', warn:'t-warn' };
+    const host = document.getElementById('toast-host');
+    const el = document.createElement('div');
+    el.className = `toast ${map[type] || 't-info'}`;
+    el.textContent = msg;
+    host.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+    setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 400);
+    }, 3800);
+}
+
+// ── Mock data (offline fallback, real-domain) ───────────────────────────────
+function mockSessions() {
+    const now = new Date().toISOString();
+    return [
+        { id:'mock-pipelinecrm', vendor:'PipelineCRM', provider:'salesforce', platform:'Salesforce',
+          resource:'Demo Vendor', scope:'contacts:read opportunities:read',
+          expires_in:'5 mins', risk_level:'Low', is_critical:false, last_seen:now,
+          token_usage:15, usage_limit:100, bound:true, token_kind:'bound', governable:true, revoked:false },
+        { id:'mock-datadrift', vendor:'DataDrift', provider:'salesforce', platform:'Salesforce',
+          resource:'Demo Vendor', scope:'contacts:read full:export',
+          expires_in:'1 day', risk_level:'High', is_critical:true, last_seen:now,
+          token_usage:70, usage_limit:100, bound:false, token_kind:'bearer', governable:true, revoked:false },
+        { id:'mock-insightsurvey', vendor:'InsightSurvey', provider:'azure', platform:'Azure',
+          resource:'Demo Company Platform', scope:'mail:read contacts:export',
+          expires_in:'Static Key', risk_level:'High', is_critical:true, last_seen:now,
+          token_usage:60, usage_limit:100, bound:false, token_kind:'bearer', governable:false, revoked:false },
+        { id:'mock-calendarsync', vendor:'CalendarSync', provider:'azure', platform:'Azure',
+          resource:'Demo Company Platform', scope:'calendar:read',
+          expires_in:'Static Key', risk_level:'Low', is_critical:false, last_seen:now,
+          token_usage:15, usage_limit:100, bound:false, token_kind:'bearer', governable:false, revoked:false }
+    ];
+}
+// ── Per-connection policy (binding / lifetime / scope) ───────────────────────
+async function setPolicy(appId, patch) {
+    try {
+        const r = await fetch(`${API}/api/apps/${encodeURIComponent(appId)}/policy`, {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(patch)
+        });
+        if (!r.ok) { const e = await r.json().catch(()=>({})); toast('⚠ '+(e.error||'policy update failed'),'warn'); }
+        else {
+            const what = 'binding_required' in patch ? (patch.binding_required?'Binding required':'Binding disabled')
+                       : 'lifetime_seconds' in patch ? 'Lifetime updated'
+                       : 'Scope updated';
+            toast('✓ '+what, 'success');
+        }
+    } catch(_) { toast('❌ policy update failed','danger'); }
+    if (currentDetailId === String(appId)) openGrantDetail(appId);   // refresh the open overlay
+    loadSessions();
+    if (document.getElementById('policy-view').style.display === 'block') loadPolicy();
+}
+
+// ── Token Monitor (native grant inventory) ───────────────────────────────────
+let grantSourcesLoaded = false;
+let grantSearchTimer = null;
+function grantSearchDebounced() { clearTimeout(grantSearchTimer); grantSearchTimer = setTimeout(loadGrants, 300); }
+
+async function loadGrants() {
+    const tbody = document.getElementById('grants-tbody');
+    const srcSel = document.getElementById('grant-tenant');
+    const params = new URLSearchParams();
+    params.set('source', (srcSel && srcSel.value) ? srcSel.value : 'all');
+    const ty = document.getElementById('grant-type').value;   if (ty) params.set('type', ty);
+    const rk = document.getElementById('grant-risk').value;   if (rk) params.set('risk', rk);
+    const q  = document.getElementById('grant-search').value; if (q) params.set('search', q);
+    if (window._monitorPlatform) params.set('platform', window._monitorPlatform);
+    if (document.getElementById('grant-inactive').checked) params.set('include_inactive', 'true');
+
+    let d = null;
+    try { const r = await fetch(`${API}/api/grants?${params}`); d = await r.json(); } catch(_) {}
+    if (!d || d.available === false) {
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:28px;text-align:center;color:var(--text-muted)">Grant inventory unavailable.</td></tr>`;
+        return;
+    }
+    // populate the source selector once (All companies · Live connectors · live companies · demo tenants)
+    if (!grantSourcesLoaded && (d.sources || []).length) {
+        grantSourcesLoaded = true;
+        srcSel.innerHTML = d.sources.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+        srcSel.value = d.source || 'all';
+    }
+    document.getElementById('grant-count').textContent = (d.rows || []).length;
+    renderGrantStats(d.stats || {}, d.activity_available);
+    renderGrantsTable(d.rows || []);
+    // active platform filter chip (set when arriving from a dashboard KPI)
+    const chipHost = document.getElementById('grant-active-filter');
+    if (chipHost) {
+        if (window._monitorPlatform) {
+            chipHost.innerHTML = `<span class="sig-badge" style="background:rgba(59,130,246,.16);color:var(--blue-bright)">platform: ${esc(window._monitorPlatform)} <span style="cursor:pointer;font-weight:800" onclick="clearMonitorPlatform()">×</span></span>`;
+        } else chipHost.innerHTML = '';
+    }
+}
+
+function clearMonitorPlatform() { window._monitorPlatform = null; loadGrants(); }
+
+function renderGrantStats(stats, activityAvail) {
+    const chips = [];
+    if (stats.total != null) chips.push(`${stats.total} grants`);
+    if (stats.delegated != null) chips.push(`${stats.delegated} delegated · ${stats.application} application`);
+    const risk = stats.risk || {};
+    const order = [['write-permissions','Write'],['unverified-publisher','Unverified'],['user-consented','User-consented'],['never-used','Never used'],['dormant','Dormant'],['all-repos','All repos'],['never-reconfigured','Never reconfigured']];
+    const el = document.getElementById('grant-stats');
+    el.innerHTML = chips.map(c => `<span style="font-size:11px;color:var(--text-dim);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 9px">${esc(c)}</span>`).join('')
+      + order.filter(([k]) => risk[k]).map(([k,lbl]) => `<span class="sig-badge">${esc(lbl)}: ${risk[k]}</span>`).join('')
+      + (activityAvail === false ? `<span style="font-size:11px;color:var(--text-muted)">activity needs Entra P1/P2</span>` : '');
+}
+
+// risk level → colors (badge + row accent)
+function riskStyle(level) {
+    switch (level) {
+        case 'Critical': return { c:'var(--red-bright)', bg:'rgba(239,68,68,.16)', row:'rgba(239,68,68,.07)', bar:'var(--red)' };
+        case 'High':     return { c:'var(--red-bright)', bg:'rgba(239,68,68,.12)', row:'rgba(239,68,68,.05)', bar:'var(--red)' };
+        case 'Medium':   return { c:'var(--amber)',      bg:'rgba(245,158,11,.14)', row:'rgba(245,158,11,.04)', bar:'var(--amber)' };
+        default:         return { c:'var(--green)',      bg:'rgba(34,197,94,.12)',  row:'transparent', bar:'var(--green)' };
+    }
+}
+
+function renderGrantsTable(rows) {
+    const tbody = document.getElementById('grants-tbody');
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="padding:28px;text-align:center;color:var(--text-muted)">No grants match the filter.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = rows.map(r => {
+        const lvl = r.risk_level || 'Low';
+        const rs = riskStyle(lvl);
+        const perms = (r.permissions || []).map(p => `<code style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dim);display:block">${esc(p)}</code>`).join('');
+        const sigs = (r.risk_signals || []).map(s => `<span class="sig-badge" title="${esc(s.key)}">${esc(s.label)}</span>`).join(' ');
+        const riskBadge = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:${rs.c};background:${rs.bg};padding:3px 9px;border-radius:999px;white-space:nowrap">
+            <span style="width:6px;height:6px;border-radius:50%;background:${rs.c}"></span>${esc(lvl)}</span>`;
+        return `<tr style="cursor:pointer;background:${rs.row};box-shadow:inset 3px 0 0 ${rs.bar}" onclick="openGrantDetail('${esc(r.id)}')">
+            <td><div style="font-weight:600;color:var(--text)">${esc(r.vendor)}</div>
+                <div style="font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">${esc((r.app_id||'').slice(0,10))}…</div></td>
+            <td><span style="font-size:11px;color:var(--text-dim)">${r.type === 'application' ? 'app' : 'del'}</span></td>
+            <td style="font-size:12px;color:var(--text-dim)">${esc(r.resource)}</td>
+            <td>${perms || '—'}</td>
+            <td>${riskBadge}</td>
+            <td><span style="font-size:11px;color:var(--text-dim)">${esc(r.consent)}${r.consented_by ? '<br><span style="color:var(--text-muted);font-size:10px">'+esc(r.consented_by)+'</span>' : ''}</span></td>
+            <td style="font-size:11px;color:var(--text-dim)">${esc(r.last_used_ago)}</td>
+            <td style="max-width:200px">${sigs || '<span style="color:var(--text-muted);font-size:11px">—</span>'}</td>
+            <td style="font-size:11px;color:var(--text-muted)">${esc(r.first_seen || '—')}</td>
+        </tr>`;
+    }).join('');
+}
+
+// ── Full-screen detail overlay (single entry for grants + live apps) ─────────
+let currentDetailId = null;
+function closeDetail() {
+    const ov = document.getElementById('detail-overlay');
+    if (ov) ov.style.display = 'none';
+    currentDetailId = null;
+}
+async function openGrantDetail(gid) {
+    currentDetailId = String(gid);
+    const ov = document.getElementById('detail-overlay');
+    document.getElementById('ov-title').textContent = 'Connection';
+    document.getElementById('ov-subtitle').textContent = '—';
+    document.getElementById('ov-body').innerHTML = '<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:48px">Loading details…</div>';
+    ov.style.display = 'flex';
+    let d = null;
+    try { const r = await fetch(`${API}/api/grant/${encodeURIComponent(gid)}`); d = await r.json(); } catch(_) {}
+    if (!d || d.error) { document.getElementById('ov-body').innerHTML = '<div style="padding:48px;color:var(--text-muted);text-align:center">Detail unavailable.</div>'; return; }
+    renderGrantDetail(d);
+}
+
+function renderGrantDetail(d) {
+    document.getElementById('ov-title').textContent = d.vendor || 'Connection';
+    document.getElementById('ov-subtitle').textContent =
+        `${esc(d.platform||'')} · ${esc(d.type||'')}${d.tenant ? ' · ' + esc(d.tenant) : ''}  ·  ${esc(d.app_id||d.id||'')}`;
+    const pub = d.publisher || {}, a = d.activity || {};
+
+    // Compliance checklist (the headline section)
+    const comp = d.compliance;
+    let compHtml = '';
+    if (comp) {
+        const verdict = comp.compliant
+            ? `<span class="ov-verdict ok">✓ Compliant</span>`
+            : `<span class="ov-verdict bad">✗ Non-compliant · ${comp.failed}/${comp.total} checks failing</span>`;
+        compHtml = `<div class="detail-section"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h4 style="margin:0">Compliance</h4>${verdict}</div>
+            ${comp.checks.map(c => `<div class="ov-comp-row ${c.ok?'ok':'bad'}"><span class="ov-comp-tick">${c.ok?'✓':'✗'}</span>
+                <span><strong style="color:var(--text)">${esc(c.label)}</strong><div style="color:var(--text-muted);margin-top:2px">${esc(c.detail)}</div></span></div>`).join('')}</div>`;
+    }
+
+    // risk signals
+    let signalsHtml = '';
+    if (d.risk_signals && d.risk_signals.length) {
+        signalsHtml = `<div class="risk-card"><strong style="font-size:12px">Risk signals</strong>
+            <div class="sig-badges">${d.risk_signals.map(s => `<span class="sig-badge" title="${esc(s.key)}">${esc(s.label)}</span>`).join('')}</div>
+            <div class="sig-explain">${d.risk_signals.map(s => `<p>⚠ <strong>${esc(s.label)}</strong> — ${esc(s.explanation||'')}</p>`).join('')}</div></div>`;
+    }
+
+    const idRows = [
+        ['App ID (client)', d.app_id],
+        ['Service principal', d.sp_id],
+        ['Grant type', d.type],
+        ['Resource', d.resource],
+        ['Consent', d.consent + (d.consented_by ? ' · ' + d.consented_by : '')],
+        ['Verified publisher', pub.verified == null ? '—' : (pub.verified ? '✓ Yes' : '✗ No')],
+        ['Publisher tenant', pub.tenant || '—'],
+        ['Account enabled', pub.account_enabled == null ? '—' : (pub.account_enabled ? '✓ Yes' : '✗ Disabled')],
+        ['Created', d.created_at ? new Date(d.created_at).toLocaleDateString() : '—'],
+        ['First seen', d.first_seen ? new Date(d.first_seen).toLocaleDateString() : '—'],
+        ['Status', d.is_active === false ? 'removed/revoked' : 'active'],
+    ];
+    const actRows = [['Last sign-in (any)', a.last_sign_in_iso ? `${a.last_sign_in_ago} · ${new Date(a.last_sign_in_iso).toLocaleString()}` : (a.last_sign_in_ago || '—')]];
+    if (d.type === 'application') actRows.push(['Last app-only (client)', a.last_app_only_ago || '—']);
+    else actRows.push(['Last delegated (client)', a.last_delegated_ago || '—']);
+    if (a.last_modified_ago) actRows.push(['Last modified', a.last_modified_ago]);
+
+    const permHtml = (d.permissions || []).map(p =>
+        `<div class="perm-row"><code>${esc(p.name)}</code>${p.write ? '<span class="sig-badge" style="background:rgba(239,68,68,.16);color:#fca5a5">write</span>' : ''}</div>`).join('') || '<div style="font-size:12px;color:var(--text-muted)">None</div>';
+
+    const evHtml = (d.events || []).map(e => `<div class="ev-row">
+        <div class="ev-meta"><span class="ev-kind ev-${esc((e.type||'').replace('_','-'))}">${esc(e.type)}</span><span>${e.date ? new Date(e.date).toLocaleDateString() : ''}</span></div>
+        ${e.detail ? `<div style="color:var(--text-dim)">${esc(e.detail)}</div>` : ''}</div>`).join('') || '<div style="font-size:12px;color:var(--text-muted)">No events.</div>';
+
+    // policy controls (governable) or visibility note
+    let polHtml = '';
+    if (d.governable && d.policy) {
+        const pol = d.policy;
+        const LIFE = [[60,'1 min'],[300,'5 mins'],[900,'15 mins'],[3600,'1 hr'],[21600,'6 hrs'],[86400,'1 day']];
+        const lifeOpts = LIFE.map(([v,l]) => `<option value="${v}" ${pol.lifetime_seconds==v?'selected':''}>${l}</option>`).join('');
+        polHtml = `<div class="detail-section"><h4>Policy controls</h4>
+            <label class="settings-checkbox-container" style="margin-bottom:12px">
+                <input type="checkbox" ${pol.binding_required?'checked':''} ${d.holds_key?'':'disabled'}
+                       onchange="setPolicy('${esc(d.id)}',{binding_required:this.checked})">
+                <span>Require sender binding (DPoP)${d.holds_key?'':' — no registered key'}</span>
+            </label>
+            <label class="settings-label">Token lifetime</label>
+            <select class="settings-select" style="margin-bottom:12px" onchange="setPolicy('${esc(d.id)}',{lifetime_seconds:parseInt(this.value)})">${lifeOpts}</select>
+            <label class="settings-label">Allowed scope</label>
+            <div style="display:flex;gap:8px">
+                <input id="ov-scope-${esc(d.id)}" class="settings-input" style="flex:1" value="${esc(pol.allowed_scope||'')}" placeholder="e.g. contacts:read">
+                <button class="demo-btn" onclick="setPolicy('${esc(d.id)}',{allowed_scope:document.getElementById('ov-scope-${esc(d.id)}').value})">Apply</button>
+            </div></div>`;
+    } else if (d.live && !d.governable) {
+        polHtml = `<div class="detail-section"><h4>Policy controls</h4>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.7">Visibility only — Fuse can't issue or bind tokens here (no registered vendor key). Revoke, or shorten lifetime / minimize scope via the platform's own config.</div></div>`;
+    }
+
+    // revoke actions: our-side revoke when possible + a provider-redirect fallback
+    let revokeBtns = [];
+    if (d.live && d.is_active !== false) {
+        if (d.can_revoke_here !== false) {
+            revokeBtns.push(`<button class="demo-btn bad" onclick="revokeDetail('${esc(d.id)}')">Revoke access</button>`);
+        }
+        const pr = d.provider_revoke;
+        if (pr && pr.url) {
+            revokeBtns.push(`<a class="demo-btn" href="${esc(pr.url)}" target="_blank" rel="noopener">${esc(pr.label || ('Revoke at ' + pr.provider + ' ↗'))}</a>`);
+        }
+        if (d.can_revoke_here === false && !(pr && pr.url)) {
+            revokeBtns.push(`<span style="font-size:11px;color:var(--text-muted)">Revoke via the provider's admin console.</span>`);
+        }
+    } else if (d.is_active === false) {
+        revokeBtns.push(`<span class="badge risk-critical">already revoked</span>`);
+    }
+    const revokeHtml = revokeBtns.length
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${revokeBtns.join('')}</div>` : '';
+
+    document.getElementById('ov-body').innerHTML = `
+        ${compHtml}
+        ${signalsHtml}
+        <div class="ov-grid">
+            <div class="detail-section"><h4>Identity</h4>${dl(idRows)}</div>
+            <div class="detail-section"><h4>Activity — when & by whom</h4>${dl(actRows)}</div>
+        </div>
+        ${polHtml}
+        <div class="detail-section"><h4>Permissions (${(d.permissions||[]).length})</h4>${permHtml}</div>
+        <div class="detail-section"><h4>Event history</h4>${evHtml}</div>
+        <div class="detail-section"><h4>Revoke access</h4>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.7">${esc(d.revoke_caveat||'')}</div>
+            ${revokeHtml}</div>`;
+}
+
+async function revokeDetail(appId) {
+    if (!confirm('Revoke access for this connection? This cuts the outstanding token now (and at the source for real connectors).')) return;
+    try {
+        const r = await fetch(`${API}/api/tokens/revoke`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token_id:appId})});
+        const d = await r.json();
+        toast(d.status === 'success' ? `✓ ${d.message}` : `⚠ ${d.message||'revoke failed'}`, d.status==='success'?'success':'warn');
+    } catch(_) { toast('❌ revoke failed','danger'); }
+    closeDetail(); await loadGrants(); loadSessions();
+}
+
+async function revokeGitHub(appId) {
+    if (!confirm('Revoke this GitHub installation? This deletes it from the org and cuts access immediately.')) return;
+    try {
+        const r = await fetch(`${API}/api/tokens/revoke`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token_id:appId})});
+        const d = await r.json();
+        toast(d.status === 'success' ? `✓ ${d.message}` : `⚠ ${d.message||'revoke failed'}`, d.status==='success'?'success':'warn');
+    } catch(_) { toast('❌ GitHub revoke failed','danger'); }
+    closeDetail(); await loadGrants(); loadSessions();
+}
+
+// ── Connectors view ──────────────────────────────────────────────────────────
+let companies = [];
+async function loadConnectors() {
+    if (!apiOnline) await checkHealth();
+    if (!connectorTypes.length) {
+        try { const r = await fetch(`${API}/api/connector-types`); connectorTypes = await r.json(); } catch(_) { connectorTypes = []; }
+        const sel = document.getElementById('conn-type');
+        if (sel) { sel.innerHTML = connectorTypes.map(t => `<option value="${esc(t.kind)}">${esc(t.display_name)}</option>`).join(''); renderConnectorForm(); }
+    }
+    let conns = [];
+    try { const r = await fetch(`${API}/api/connectors`); conns = await r.json(); } catch(_) {}
+    try { const r = await fetch(`${API}/api/companies`); companies = await r.json(); } catch(_) { companies = []; }
+    window._connectorCount = (conns||[]).length;
+    populateCompanySelect();
+    renderConnectorsGrouped(conns);
+}
+
+function populateCompanySelect() {
+    const sel = document.getElementById('conn-company');
+    if (sel) sel.innerHTML = `<option value="">Unassigned</option>` +
+        companies.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+}
+
+function connCard(c) {
+    return `<div class="conn-card">
+        <div style="display:flex;align-items:center;gap:8px">
+            <span class="conn-dot ${c.connected?'conn-on':'conn-off'}"></span>
+            <strong style="font-size:13px">${esc(c.display_name)}</strong>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);min-height:28px">${esc(c.status_detail||'')}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${c.connected
+                ? `<button class="demo-btn" onclick="syncConn('${c.id}')">Sync</button>
+                   <button class="demo-btn" onclick="disconnectConn('${c.id}')">Disconnect</button>`
+                : `<button class="demo-btn good" onclick="connectConn('${c.id}')">Connect</button>`}
+            <button class="demo-btn bad" onclick="removeConn('${c.id}')">Remove</button>
+        </div></div>`;
+}
+
+function renderConnectorsGrouped(conns) {
+    const host = document.getElementById('connectors-grouped');
+    if (!host) return;
+    conns = conns || [];
+    // group: each company (even if empty) + an Unassigned bucket if needed
+    let groups = companies.map(co => ({ id: co.id, name: co.name,
+        items: conns.filter(c => c.company === co.id) }));
+    const unassigned = conns.filter(c => !c.company || !companies.find(co => co.id === c.company));
+    if (unassigned.length) groups.push({ id: null, name: 'Unassigned', items: unassigned });
+
+    if (!groups.length) {
+        host.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:16px;border:1px dashed var(--border);border-radius:10px">No companies yet. Click <strong>+ Add Company</strong>, or use ⚡ Quick-connect demo.</div>`;
+        return;
+    }
+    host.innerHTML = groups.map(g => `
+        <div style="margin-bottom:18px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                <svg width="15" height="15" fill="none" stroke="var(--text-dim)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3m4-14h2m-2 4h2m6-4h2m-2 4h2"/></svg>
+                <strong style="font-size:13px;color:var(--text)">${esc(g.name)}</strong>
+                <span style="font-size:11px;color:var(--text-muted)">${g.items.length} connector${g.items.length===1?'':'s'}</span>
+            </div>
+            <div class="grid-3" style="gap:14px">
+                ${g.items.length ? g.items.map(connCard).join('')
+                    : `<div style="grid-column:1/-1;color:var(--text-muted);font-size:12px;padding:10px 0">No connectors in this company yet — add one below.</div>`}
+            </div>
+        </div>`).join('');
+}
+
+async function addCompanyPrompt() {
+    const name = prompt('Company name:');
+    if (!name || !name.trim()) return;
+    try { await fetch(`${API}/api/companies`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});
+        toast(`🏢 Company "${name.trim()}" added`,'success');
+    } catch(_) { toast('❌ Could not add company','danger'); }
+    await loadConnectors();
+}
+
+function renderConnectorForm() {
+    const sel = document.getElementById('conn-type'); const form = document.getElementById('conn-form');
+    if (!sel || !form) return;
+    const t = connectorTypes.find(x => x.kind === sel.value);
+    if (!t) { form.innerHTML = ''; return; }
+    form.innerHTML = `<div class="grid-2" style="gap:16px">` + t.config_fields.map(f =>
+        `<div><label class="settings-label">${esc(f.label)}</label>
+            <input type="${f.secret?'password':'text'}" class="settings-input" data-field="${esc(f.name)}" placeholder="${esc(f.label)}"></div>`
+    ).join('') + `</div>`;
+}
+
+async function addConnector() {
+    const sel = document.getElementById('conn-type'); const kind = sel.value;
+    const company = (document.getElementById('conn-company')||{}).value || null;
+    const config = {};
+    document.querySelectorAll('#conn-form [data-field]').forEach(i => { if (i.value.trim()) config[i.dataset.field] = i.value.trim(); });
+    try {
+        const r = await fetch(`${API}/api/connectors`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,config,company})});
+        const d = await r.json();
+        toast(d.connected ? `🔗 Connected ${kind}` : `⚠ ${d.message||'connect failed'}`, d.connected?'success':'warn');
+    } catch(e) { toast('❌ Connect failed — check console','danger'); }
+    await loadConnectors(); await loadAll();
+}
+
+async function connectConn(id){ try{await fetch(`${API}/api/connectors/${id}/connect`,{method:'POST'}); toast('🔗 Connected','success');}catch(_){ } await loadConnectors(); await loadAll(); }
+async function syncConn(id){ try{await fetch(`${API}/api/connectors/${id}/sync`,{method:'POST'}); toast('↻ Synced','info');}catch(_){ } await loadConnectors(); await loadAll(); }
+async function disconnectConn(id){ try{await fetch(`${API}/api/connectors/${id}/disconnect`,{method:'POST'}); toast('Disconnected','info');}catch(_){ } await loadConnectors(); await loadAll(); }
+async function removeConn(id){ try{await fetch(`${API}/api/connectors/${id}`,{method:'DELETE'}); toast('Removed','info');}catch(_){ } await loadConnectors(); await loadAll(); }
+
+async function quickConnectDemo() {
+    toast('⚡ Wiring demo company + vendor…','info');
+    try { const r = await fetch(`${API}/api/demo/quick-connect`,{method:'POST'}); const d = await r.json();
+        toast(d.ok ? '✓ Demo connected — dashboard populated' : '⚠ Partial connect (are :8010 / :8020 running?)', d.ok?'success':'warn');
+    } catch(e){ toast('❌ Quick-connect failed','danger'); }
+    await loadConnectors(); await loadAll();
+}
+
+// ── Gateway view (restored circuit-flow inline DPoP demo) ────────────────────
+const GW = { appId: null, last: null, busy: false, apps: [] };
+
+// circuit glyph — closed=bound, open=bearer, broken=revoked (ported from 1 main)
+function circuit(state) {
+    const col = state === 'closed' ? 'var(--green)' : state === 'broken' ? 'var(--red-bright)' : 'var(--amber)';
+    const mid = state === 'closed'
+        ? '<path d="M14 6 h5 a3 3 0 0 1 0 0 v0 a3 3 0 0 1 -6 0 a3 3 0 0 1 6 0 M19 6 h7" fill="none"/>'
+        : state === 'broken'
+        ? '<path d="M14 6 h3 M23 6 h3 M17 3 l3 6 M20 3 l-3 6" fill="none"/>'
+        : '<circle cx="16.5" cy="6" r="3" fill="none"/><circle cx="23.5" cy="6" r="3" fill="none"/>';
+    return `<svg class="circuit" viewBox="0 0 40 12" width="40" height="12" stroke="${col}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 6 h13"/>${mid}<path d="M26 6 h14"/></svg>`;
+}
+
+async function loadGateway() {
+    if (!apiOnline) await checkHealth();
+    try { const r = await fetch(`${API}/api/apps`); GW.apps = await r.json(); } catch(_) { GW.apps = []; }
+    renderGatewayDonut();
+    renderGateway();
+}
+
+function gwCandidates() { return (GW.apps||[]).filter(a => a.governable && a.holds_key && !a.revoked); }
+
+function gwNode(role, state, name, sub) {
+    const glyph = state === 'pass' ? circuit('closed') : (state === 'fail' || state === 'breach') ? circuit('broken') : circuit('open');
+    return `<div class="gw-node ${state}"><div class="gw-node-role">${esc(role)}</div>
+        <div class="gw-node-glyph">${glyph}</div><div class="gw-node-name">${esc(name)}</div>
+        <div class="gw-node-sub">${esc(sub)}</div></div>`;
+}
+function gwWire(state, label) {
+    return `<div class="gw-wire ${state}"><span class="gw-current"></span><span class="gw-wire-label">${esc(label)}</span></div>`;
+}
+
+function renderGateway() {
+    const host = document.getElementById('gateway-host');
+    if (!host) return;
+    const cands = gwCandidates();
+    if (!cands.length) {
+        host.innerHTML = `<div class="empty" style="color:var(--text-muted);padding:40px;text-align:center;border:1px dashed var(--border);border-radius:13px">
+            <b style="color:var(--text)">No bindable connection yet.</b><br>
+            Connect the Demo Vendor (Connectors → Quick-connect demo). The gateway only governs connections whose vendor holds a key.</div>`;
+        return;
+    }
+    if (!GW.appId || !cands.find(a => a.id === GW.appId)) GW.appId = cands[0].id;
+    const a = cands.find(x => x.id === GW.appId);
+    const L = GW.last;
+
+    let vState='idle', g='idle', coState='idle', w1='idle', w2='idle', vName=a.name, vSub='holds its private key';
+    if (L) {
+        if (L.actor === 'attacker') { vState='breach'; vName='Attacker'; vSub='has the stolen token, not the key'; }
+        else { vState='pass'; vSub='signed a fresh proof with its key'; }
+        w1='live';
+        if (L.reached_company) { g='pass'; coState='pass'; w2='pass'; }
+        else { g='fail'; coState='dark'; w2='broken'; }
+    }
+    const coSub = L ? (L.reached_company ? `returned ${L.count ?? '?'} records` : 'never reached — stopped at the gateway') : 'holds the sensitive data';
+    const gSub = L ? (L.reached_company ? 'proof verified · forwarded' : 'binding check tripped') : 'verifies the proof on every call';
+
+    const banner = L ? (L.reached_company
+        ? `<div class="gw-banner ok"><b>Verified at the gateway, then forwarded.</b> ${L.count ?? '?'} records reached the company. Every request that arrives here must carry a valid sender-bound proof.</div>`
+        : `<div class="gw-banner bad"><b>Blocked at the gateway — ${esc(L.reason||'binding check failed')}.</b> The company was never touched. A stolen token alone is useless here.</div>`)
+        : `<div class="gw-banner idle">Pick a run below. The vendor's request travels <em>through Fuse</em>; only proofs signed by the bound key get forwarded.</div>`;
+
+    const checks = (L && L.checks && L.checks.length)
+        ? `<div class="gw-checks">${L.checks.map(c => `<div class="gw-check ${c.ok?'ok':'bad'}"><span class="gw-tick">${c.ok?'✓':'✕'}</span><span class="gw-cname">${esc(c.name)}</span><span class="gw-cdetail">${esc(c.detail||'')}</span></div>`).join('')}</div>`
+        : `<div style="padding:8px 2px;color:var(--text-muted);font-size:12px">Run a request to see each binding gate light up.</div>`;
+
+    const disabled = GW.busy ? 'disabled' : '';
+    host.innerHTML = `
+        <div class="gw-bar">
+            <div class="gw-pick"><label>Connection</label>
+                <select class="settings-select" onchange="gwSelect(this.value)">
+                    ${cands.map(c => `<option value="${c.id}" ${c.id===GW.appId?'selected':''}>${esc(c.name)} · ${esc(c.platform)}</option>`).join('')}
+                </select></div>
+            <div class="gw-pick gw-bindrow"><label>Require binding</label>
+                <div class="gw-toggle ${a.bound?'on':''}" onclick="gwBind('${a.id}',${!a.bound})" title="The gateway rejects any token that isn't sender-bound"></div>
+                <span class="gw-bindnote">${a.bound?'enforced':'off — gateway will reject as "not sender-bound"'}</span></div>
+        </div>
+        <div class="gw-actions">
+            <button class="demo-btn good" ${disabled} onclick="gwLegit('${a.id}')">Run legit request</button>
+            <span class="gw-atk-label">Attacker runs →</span>
+            <button class="demo-btn bad" ${disabled} onclick="gwAttack('${a.id}','bearer_replay')">Replay stolen token</button>
+            <button class="demo-btn bad" ${disabled} onclick="gwAttack('${a.id}','forged_proof')">Forge a proof</button>
+            <button class="demo-btn bad" ${disabled} onclick="gwAttack('${a.id}','proof_replay')">Replay captured proof</button>
+        </div>
+        ${a.bound ? '' : `<div class="gw-offnote">Binding is off for this connection, so the gateway will reject even the legit run as "not sender-bound." Turn on <b>Require binding</b> above to forward it.</div>`}
+        <div class="gw-flow">
+            ${gwNode('Vendor', vState, vName, vSub)}
+            ${gwWire(w1, 'signed request')}
+            ${gwNode('Fuse gateway', g, 'Fuse', gSub)}
+            ${gwWire(w2, L && !L.reached_company ? 'stopped' : 'forwarded')}
+            ${gwNode('Company', coState, 'Company API', coSub)}
+        </div>
+        ${banner}
+        <div class="gw-checks-head">Gateway checks${L?` · ${L.reached_company?'all passed':'stopped at first failure'}`:''}</div>
+        ${checks}`;
+}
+
+const gwSelect = id => { GW.appId = id; GW.last = null; renderGateway(); };
+async function gwBind(id, on) {
+    await fetch(`${API}/api/apps/${id}/policy`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({binding_required:on})});
+    GW.last = null;
+    await loadGateway();
+    loadSessions();
+}
+async function gwRun(url) {
+    GW.busy = true; renderGateway();
+    try { const r = await fetch(url, {method:'POST'}); GW.last = await r.json(); }
+    catch(_) { GW.last = { reached_company:false, reason:'request failed', checks:[] }; }
+    finally { GW.busy = false; }
+    // ensure actor flag for styling on attacks
+    renderGateway();
+    loadSessions();
+}
+async function gwLegit(id) { await gwRun(`${API}/api/simulate/gateway/${id}`); }
+function gwAttack(id, kind) {
+    // mark the run as an attacker run for the circuit (server reply also carries actor)
+    return gwRun(`${API}/api/simulate/gateway-attack/${id}?kind=${kind}`);
+}
+</script>
+</body>
+</html>
